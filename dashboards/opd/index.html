@@ -61,6 +61,42 @@
     .duty-message.success {
       color: var(--ok);
     }
+    .doctor-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin: 10px 0;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.doctor-active {
+  color: green;
+  font-weight: 600;
+}
+
+.doctor-inactive {
+  color: #888;
+  font-weight: 600;
+}
+
+.doctor-item button {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.doctor-item button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#doctor-list {
+  margin-top: 15px;
+}
   </style>
 </head>
 
@@ -95,7 +131,9 @@
 
       <div class="duty-status">
         <p>Current doctor:</p>
-        <h2 id="current-doctor">Loading...</h2>
+        <div id="doctor-list">
+          Loading doctors...
+        </div>
 
         <p>
           OPD Status:
@@ -125,7 +163,7 @@
           </button>
 
           <button class="btn btn-danger" type="button" id="deactivate-btn">
-            Deactivate Duty
+            Close OPD & Deactivate All Doctors
           </button>
         </div>
 

@@ -1,10 +1,8 @@
-
 (async function () {
-  const currentDoctor = document.getElementById("current-doctor");
+  const doctorList = document.getElementById("doctor-list");
   const currentStatus = document.getElementById("current-status");
   const form = document.getElementById("duty-form");
   const doctorInput = document.getElementById("doctor-name");
-  const opdInput = document.getElementById("opd-open");
   const activateBtn = document.getElementById("activate-btn");
   const deactivateBtn = document.getElementById("deactivate-btn");
   const message = document.getElementById("duty-message");
@@ -17,41 +15,85 @@
   }
 
   function render(data) {
-    currentDoctor.textContent = data.doctor_on_duty || "No doctor assigned";
-
     currentStatus.textContent = data.opd_open ? "OPEN" : "CLOSED";
-    currentStatus.className = data.opd_open
-      ? "status-open"
-      : "status-closed";
+    currentStatus.className = data.opd_open ? "status-open" : "status-closed";
 
-    doctorInput.value = data.doctor_on_duty || "";
-    opdInput.value = String(data.opd_open);
+    doctorList.replaceChildren();
+
+    if (!data.doctors || data.doctors.length === 0) {
+      doctorList.textContent = "No doctors assigned today.";
+      return;
+    }
+
+    data.doctors.forEach((doctor) => {
+      const item = document.createElement("div");
+      item.className = "doctor-item";
+
+      const name = document.createElement("span");
+      name.textContent = doctor.name;
+
+      const status = document.createElement("span");
+      status.textContent = doctor.active ? "Active" : "Inactive";
+      status.className = doctor.active ? "doctor-active" : "doctor-inactive";
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = doctor.active ? "Deactivate" : "Activate";
+      button.disabled = !data.opd_open;
+
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+
+        try {
+          const response = await fetch(`${API}/doctors/${doctor.id}`, {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              active: !doctor.active,
+            }),
+          });
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.detail || "Could not update doctor.");
+          }
+
+          await loadDuty();
+          showMessage("Doctor duty updated successfully!", "success");
+        } catch (error) {
+          showMessage(error.message, "error");
+          button.disabled = false;
+        }
+      });
+
+      item.append(name, status, button);
+      doctorList.appendChild(item);
+    });
   }
 
   async function loadDuty() {
-    try {
-      const response = await fetch(API, {
-        cache: "no-store"
-      });
+    const response = await fetch(API, {
+      cache: "no-store",
+    });
 
-      if (!response.ok) {
-        throw new Error("Could not load duty information.");
-      }
-
-      const data = await response.json();
-      render(data);
-
-    } catch (error) {
-      showMessage(error.message, "error");
+    if (!response.ok) {
+      throw new Error("Could not load duty information.");
     }
+
+    const data = await response.json();
+    render(data);
   }
 
-  form.addEventListener("submit", async function (event) {
+  // Add a new doctor.
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
-    const doctorName = doctorInput.value.trim();
+    const name = doctorInput.value.trim();
 
-    if (!doctorName) {
+    if (!name) {
       showMessage("Please enter the doctor's name.", "error");
       return;
     }
@@ -59,26 +101,23 @@
     activateBtn.disabled = true;
 
     try {
-      const response = await fetch(API, {
-        method: "PUT",
+      const response = await fetch(`${API}/doctors`, {
+        method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          doctor_name: doctorName,
-          opd_open: opdInput.value === "true"
-        })
+        body: JSON.stringify({ name }),
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "Could not update duty.");
+        throw new Error(data.detail || "Could not add doctor.");
       }
 
+      doctorInput.value = "";
       await loadDuty();
-      showMessage("Doctor duty updated successfully!", "success");
-
+      showMessage(data.message, "success");
     } catch (error) {
       showMessage(error.message, "error");
     } finally {
@@ -86,9 +125,10 @@
     }
   });
 
-  deactivateBtn.addEventListener("click", async function () {
+  // Close OPD and deactivate all doctors.
+  deactivateBtn.addEventListener("click", async () => {
     const confirmed = confirm(
-      "Are you sure you want to deactivate today's doctor duty and close OPD?"
+      "This will close OPD and deactivate ALL doctors for today. Continue?",
     );
 
     if (!confirmed) return;
@@ -96,19 +136,18 @@
     deactivateBtn.disabled = true;
 
     try {
-      const response = await fetch(API + "/deactivate", {
-        method: "POST"
+      const response = await fetch(`${API}/deactivate`, {
+        method: "POST",
       });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "Could not deactivate duty.");
+        throw new Error(data.detail || "Could not close OPD.");
       }
 
       await loadDuty();
-      showMessage("Doctor duty deactivated successfully.", "success");
-
+      showMessage("OPD closed. All doctors deactivated.", "success");
     } catch (error) {
       showMessage(error.message, "error");
     } finally {
@@ -116,8 +155,11 @@
     }
   });
 
-  // Authenticate first, then load the duty information.
   await DS.session();
-  await loadDuty();
 
+  try {
+    await loadDuty();
+  } catch (error) {
+    showMessage(error.message, "error");
+  }
 })();

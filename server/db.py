@@ -131,6 +131,17 @@ CREATE TABLE IF NOT EXISTS daily_status (
     doctor_on_duty  TEXT,
     pharmacy_hours  TEXT
 );
+CREATE TABLE IF NOT EXISTS daily_doctors (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    date        TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    active      INTEGER NOT NULL DEFAULT 1,
+    created_at  REAL NOT NULL,
+    UNIQUE(date, name)
+);
+
+CREATE INDEX IF NOT EXISTS idx_daily_doctors_date
+ON daily_doctors(date);
 
 CREATE TABLE IF NOT EXISTS settings (
     key    TEXT PRIMARY KEY,
@@ -171,6 +182,26 @@ def audit(conn, bill_id, action, actor, detail=""):
 def init_db(seed: bool = True):
     with get_db() as conn:
         conn.executescript(SCHEMA)
+
+        # Migrate existing doctor-on-duty records.
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO daily_doctors
+                (date, name, active, created_at)
+            SELECT
+                date,
+                TRIM(doctor_on_duty),
+                1,
+                ?
+            FROM daily_status
+            WHERE opd_open = 1
+              AND doctor_on_duty IS NOT NULL
+              AND TRIM(doctor_on_duty) != ''
+              AND SUBSTR(TRIM(doctor_on_duty), 1, 1) != '['
+            """,
+            (time.time(),)
+        )
+
         if seed and conn.execute("SELECT COUNT(*) FROM staff").fetchone()[0] == 0:
             _seed(conn)
 
