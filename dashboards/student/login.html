@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Student Login | DispenSafe</title>
+    <link rel="stylesheet" href="/static/shared/style.css">
+</head>
+
+<body>
+    <main class="login-main">
+        <form class="card login-card" id="student-login-form">
+            <h1>Student Login</h1>
+            <p class="lead">Enter your institute roll number.</p>
+
+            <div class="field">
+                <label for="roll-no">Roll Number</label>
+                <input class="input" id="roll-no" required autocomplete="username">
+            </div>
+
+            <button class="btn btn-primary" type="submit">
+                Continue
+            </button>
+
+            <p id="error" class="form-error" role="alert"></p>
+            <p><a href="/">Back to home</a></p>
+        </form>
+    </main>
+
+    <script>
+        document.getElementById("student-login-form")
+            .addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const roll_no = document.getElementById("roll-no").value.trim();
+                const error = document.getElementById("error");
+                const button = event.target.querySelector("button");
+
+                error.textContent = "";
+                button.disabled = true;
+
+                try {
+                    const response = await fetch("/api/student/login", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ roll_no })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.detail || "Login failed");
+                    }
+
+                    location.href = "/student";
+                } catch (err) {
+                    error.textContent = err.message;
+                } finally {
+                    button.disabled = false;
+                }
+            });
+    </script>
+</body>
+
+</html>

@@ -62,3 +62,36 @@ def require_role(*roles: str):
             raise HTTPException(403, "Your account cannot use this dashboard")
         return staff
     return dependency
+def create_student_session(conn, roll_no: str) -> str:
+    now = time.time()
+    conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))
+
+    session_id = secrets.token_urlsafe(32)
+    conn.execute(
+        "INSERT INTO sessions (session_id, user_type, user_id, expires_at) "
+        "VALUES (?, 'student', ?, ?)",
+        (session_id, roll_no, now + SESSION_HOURS * 3600),
+    )
+    return session_id
+
+
+def student_from_session(session_id: str | None) -> dict | None:
+    if not session_id:
+        return None
+
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT s.roll_no, s.name, s.programme "
+            "FROM sessions x "
+            "JOIN students s ON s.roll_no = x.user_id "
+            "WHERE x.session_id = ? "
+            "AND x.user_type = 'student' "
+            "AND x.expires_at > ?",
+            (session_id, time.time()),
+        ).fetchone()
+
+    return dict(row) if row else None
+
+
+def current_student(request: Request) -> dict | None:
+    return student_from_session(request.cookies.get(COOKIE_NAME))

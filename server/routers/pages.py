@@ -4,8 +4,7 @@ from pathlib import Path
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
-from sessions import allowed, current_staff
-
+from sessions import allowed, current_staff, current_student
 router = APIRouter(include_in_schema=False)
 NO_STORE = {"Cache-Control": "no-store"}  # staff pages must never be shown from the browser cache
 DASHBOARDS = Path(__file__).resolve().parent.parent.parent / "dashboards"
@@ -35,3 +34,17 @@ def opd_page(request: Request):
 @router.get("/pharmacy")
 def pharmacy_page(request: Request):
     return _staff_page(request, "pharmacy", ("pharmacy",))
+@router.get("/student")
+def student_page(request: Request):
+    if not current_student(request):
+        return RedirectResponse("/student-login", status_code=303)
+
+    return FileResponse(
+        DASHBOARDS / "student" / "index.html",
+        headers=NO_STORE,
+    )
+
+
+@router.get("/student-login")
+def student_login_page():
+    return FileResponse(DASHBOARDS / "student" / "login.html")
