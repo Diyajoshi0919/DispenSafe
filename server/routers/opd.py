@@ -1,4 +1,5 @@
 """OPD dashboard API: review bills, approve or reject, record prescriptions."""
+from datetime import date
 import json
 import time
 import uuid
@@ -20,7 +21,9 @@ UPLOADS.mkdir(exist_ok=True)
 
 class Decision(BaseModel):
     reason: str = ""
-
+class DutyUpdate(BaseModel):
+    doctor_name: str
+    opd_open: bool = True
 
 @router.get("/bills")
 def list_bills(status: str = "pending", staff: dict = Depends(staff_only)):
@@ -90,3 +93,113 @@ async def add_prescription(
             "INSERT INTO prescription_items (prescription_id, medicine_name, dose) VALUES (?, ?, ?)",
             [(rx_id, i["medicine_name"], i.get("dose", "")) for i in item_list])
     return {"id": rx_id}
+
+@router.get("/duty")
+def get_duty_status(staff: dict = Depends(staff_only)):
+    """Return today's doctor-on-duty and OPD status."""
+    today = date.today().isoformat()
+
+    with get_db() as conn:
+        row = conn.execute(
+            """
+            SELECT opd_open, doctor_on_duty
+            FROM daily_status
+            WHERE date = ?
+            """,
+            (today,)
+        ).fetchone()
+
+    doctor = row["doctor_on_duty"] if row else None
+
+    # Ignore development placeholders such as [NAME].
+    if doctor and doctor.startswith("["):
+        doctor = None
+
+    return {
+        "date": today,
+        "opd_open": bool(row["opd_open"]) if row else False,
+        "doctor_on_duty": doctor
+    }
+
+
+@router.put("/duty")
+def activate_duty(
+    data: DutyUpdate,
+    staff: dict = Depends(staff_only)
+):
+    """Assign a doctor and update today's OPD status."""
+
+    doctor_name = data.doctor_name.strip()
+
+    if data.opd_open and not doctor_name:
+        raise HTTPException(
+            400,
+            "Enter a doctor's name before activating duty."
+        )
+
+    if len(doctor_name) > 100:
+        raise HTTPException(400, "Doctor name is too long.")
+
+    today = date.today().isoformat()
+    doctor_name = doctor_name or None
+
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO daily_status
+                (date, opd_open, doctor_on_duty)
+            VALUES (?, ?, ?)
+            ON CONFLICT(date) DO UPDATE SET
+                opd_open = excluded.opd_open,
+                doctor_on_duty = excluded.doctor_on_duty
+            """,
+            (today, int(data.opd_open), doctor_name)
+        )
+
+        audit(
+            conn,
+            None,
+            "doctor_duty_activated",
+            staff["name"],
+            f"Doctor: {doctor_name}; OPD open: {data.opd_open}"
+        )
+
+    return {
+        "success": True,
+        "doctor_on_duty": doctor_name,
+        "opd_open": data.opd_open
+    }
+
+
+@router.post("/duty/deactivate")
+def deactivate_duty(staff: dict = Depends(staff_only)):
+    """Remove today's active doctor and close OPD."""
+
+    today = date.today().isoformat()
+
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO daily_status
+                (date, opd_open, doctor_on_duty)
+            VALUES (?, 0, NULL)
+            ON CONFLICT(date) DO UPDATE SET
+                opd_open = 0,
+                doctor_on_duty = NULL
+            """,
+            (today,)
+        )
+
+        audit(
+            conn,
+            None,
+            "doctor_duty_deactivated",
+            staff["name"],
+            "Doctor duty deactivated; OPD closed."
+        )
+
+    return {
+        "success": True,
+        "doctor_on_duty": None,
+        "opd_open": False
+    }
