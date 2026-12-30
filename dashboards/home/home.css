@@ -69,6 +69,21 @@
 .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; margin-bottom: 28px; }
 .section-head p { margin: 0; color: var(--muted); }
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.doctors-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.doctors-grid .dash-card {
+  min-height: 230px;
+}
+
+@media (max-width: 800px) {
+  .doctors-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .dash-card {
   display: flex; flex-direction: column; gap: 12px; min-height: 230px;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px;
@@ -97,3 +112,7 @@
 .info-grid dd { margin: 0; text-align: right; }
 .info-grid p { margin: 0 0 8px; font-size: 15px; }
 .info-grid .muted { color: var(--muted); }
+
+/* Dispensary address in the Location card */
+.dispensary-address { font-style: normal; font-size: 15px; line-height: 1.6; margin: 0 0 10px; }
+.info-grid .card a { font-weight: 600; }
