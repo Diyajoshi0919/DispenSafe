@@ -54,7 +54,12 @@
       opd.textContent = d.opd_open ? "Open" : "Closed";
       opd.className = d.opd_open ? "open" : "closed";
 
-      setField("doctor_on_duty", d.doctor_on_duty || "No doctor assigned");
+      const doctors = d.doctors || [];
+
+      setField(
+        "doctor_on_duty",
+        doctors.length ? doctors.join(", ") : "No doctor assigned",
+      );
       if (d.pharmacy_hours) setField("pharmacy_hours", d.pharmacy_hours);
       if (d.bills_waiting != null) setField("bills_waiting", d.bills_waiting);
       if (d.emergency_phone) setField("emergency_phone", d.emergency_phone);
