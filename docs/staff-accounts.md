@@ -30,3 +30,15 @@ and change the admin password with `python manage.py password admin`.
 - Sessions last 12 hours, then staff log in again.
 - The session cookie is HttpOnly (page scripts cannot read it). When the server moves to
   HTTPS, set `secure=True` in `server/routers/auth.py`.
+
+## Students
+
+Students log in with their roll number and a one-time code, so they need a record here first.
+
+| Task | Command |
+|---|---|
+| Add or update one student | `python manage.py add-student --roll 24113025 --name "Diya Joshi" --email diya@nitj.ac.in --programme "B.Tech CSE"` |
+| Import many from a CSV | `python manage.py import-students students.csv` (columns: `roll_no,name,programme,hostel,email,phone`) |
+| See all students | `python manage.py list-students` |
+
+Real emails need SMTP settings in `server/.env`. Without them, the code appears in the server window (development mode).

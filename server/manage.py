@@ -6,10 +6,14 @@ Manage staff accounts from the command line (run inside the server folder).
   python manage.py password akumar          # set a new password
   python manage.py disable akumar           # blocks login, keeps history
   python manage.py enable akumar
+  python manage.py add-student --roll 24113025 --name "Diya Joshi" --email diya@nitj.ac.in --programme "B.Tech CSE"
+  python manage.py import-students students.csv   # columns: roll_no,name,programme,hostel,email,phone
+  python manage.py list-students
 
 Passwords are typed at a hidden prompt and stored only as hashes.
 """
 import argparse
+import csv
 import getpass
 import sys
 import time
@@ -86,6 +90,44 @@ def cmd_active(a, active: int):
     print(f"'{username}' {'enabled' if active else 'disabled'}.")
 
 
+def cmd_add_student(a):
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO students (roll_no, name, programme, hostel, email, created_at) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(roll_no) DO UPDATE SET name=excluded.name, programme=excluded.programme, "
+            "hostel=excluded.hostel, email=excluded.email",
+            (a.roll.strip(), a.name.strip(), a.programme, a.hostel, a.email, time.time()),
+        )
+    print(f"Saved student {a.roll} ({a.name}).")
+
+
+def cmd_import_students(a):
+    added = 0
+    with open(a.file, newline="", encoding="utf-8-sig") as f, get_db() as conn:
+        for row in csv.DictReader(f):
+            roll = (row.get("roll_no") or "").strip()
+            name = (row.get("name") or "").strip()
+            if not roll or not name:
+                continue
+            conn.execute(
+                "INSERT INTO students (roll_no, name, programme, hostel, email, phone, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(roll_no) DO UPDATE SET name=excluded.name, programme=excluded.programme, "
+                "hostel=excluded.hostel, email=excluded.email, phone=excluded.phone",
+                (roll, name, row.get("programme") or None, row.get("hostel") or None,
+                 (row.get("email") or "").strip() or None, row.get("phone") or None, time.time()),
+            )
+            added += 1
+    print(f"Imported or updated {added} students.")
+
+
+def cmd_list_students(_):
+    with get_db() as conn:
+        rows = conn.execute("SELECT roll_no, name, programme, email FROM students ORDER BY roll_no").fetchall()
+    print(f"{'ROLL NO':<12}{'NAME':<24}{'PROGRAMME':<14}EMAIL")
+    for r in rows:
+        print(f"{r['roll_no']:<12}{r['name']:<24}{(r['programme'] or ''):<14}{r['email'] or '-'}")
+
+
 def main():
     init_db()
     p = argparse.ArgumentParser(description="Manage DispenSafe staff accounts")
@@ -97,9 +139,18 @@ def main():
     add.add_argument("--username", required=True)
     for name in ("password", "disable", "enable"):
         sub.add_parser(name).add_argument("username")
+    st = sub.add_parser("add-student", help="add or update one student")
+    st.add_argument("--roll", required=True)
+    st.add_argument("--name", required=True)
+    st.add_argument("--email")
+    st.add_argument("--programme")
+    st.add_argument("--hostel")
+    sub.add_parser("import-students", help="add or update students from a CSV file").add_argument("file")
+    sub.add_parser("list-students", help="show all students")
     a = p.parse_args()
     {"list": cmd_list, "add": cmd_add, "password": cmd_password,
-     "disable": lambda x: cmd_active(x, 0), "enable": lambda x: cmd_active(x, 1)}[a.cmd](a)
+     "disable": lambda x: cmd_active(x, 0), "enable": lambda x: cmd_active(x, 1),
+     "add-student": cmd_add_student, "import-students": cmd_import_students, "list-students": cmd_list_students}[a.cmd](a)
 
 
 if __name__ == "__main__":

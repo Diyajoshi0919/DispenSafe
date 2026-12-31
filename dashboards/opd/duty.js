@@ -155,7 +155,7 @@
     }
   });
 
-  await DS.session();
+  // Login and log out are handled by opd.js (DS.session), which loads on the same page.
 
   try {
     await loadDuty();

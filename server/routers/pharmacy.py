@@ -26,6 +26,15 @@ def todays_bills(staff: dict = Depends(staff_only)):
         return [get_bill(conn, r["id"]) for r in rows]
 
 
+@router.get("/bills/{bill_id}")
+def bill_detail(bill_id: int, staff: dict = Depends(staff_only)):
+    with get_db() as conn:
+        bill = get_bill(conn, bill_id)
+        log = [dict(r) for r in conn.execute(
+            "SELECT action, actor, detail, at FROM audit_log WHERE bill_id = ? ORDER BY id", (bill_id,))]
+    return {"bill": bill, "activity": log}
+
+
 @router.get("/bills/{bill_id}/qr.svg")
 def bill_qr(bill_id: int, staff: dict = Depends(staff_only)):
     with get_db() as conn:

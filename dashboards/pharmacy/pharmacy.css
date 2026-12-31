@@ -1,0 +1,14 @@
+.qr-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-top: 18px; }
+.qr-box { background: #fff; padding: 14px; border: 1px solid var(--line); border-radius: 10px; line-height: 0; }
+.qr-box img { width: 260px; height: 260px; display: block; }
+.qr-text { flex: 1 1 220px; }
+.qr-text .big-msg { color: var(--navy-2); font-size: 26px; }
+.qr-text p { margin: 6px 0 0; color: var(--ink-2); }
+.panel { border-radius: 10px; padding: 20px; margin-top: 18px; }
+.panel.ok { background: var(--ok-bg); color: #154d30; }
+.panel.bad { background: var(--bad-bg); color: #7a221a; }
+.panel.wait { background: var(--warn-bg); color: #6e3209; }
+.panel.done { background: #eceff2; color: #26384a; }
+.panel p { margin: 8px 0 0; font-size: 15px; }
+.panel .btn { margin-top: 16px; }
+@media (max-width: 600px) { .qr-box img { width: 220px; height: 220px; } }
