@@ -1,0 +1,64 @@
+/* About page: Barlow font, matching the NITJ "Health Care Centre" style */
+
+.about { padding-top: 48px; padding-bottom: 72px; font-family: "Barlow", sans-serif; }
+
+/* Big heading with the blue bar underneath */
+.about-title {
+  margin: 0 0 56px;
+  font-family: "Barlow", sans-serif;
+  font-weight: 500;
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: #0b1424;
+  position: relative;
+  padding-bottom: 14px;
+}
+.about-title::after {
+  content: "";
+  position: absolute; left: 0; bottom: 0;
+  width: 220px; height: 4px;
+  background: #3d6699;
+  border-radius: 2px;
+}
+
+/* Light grey card with photo and text side by side */
+.about-card {
+  display: flex; gap: 36px; align-items: flex-start;
+  background: #f4f6fa;
+  border-radius: 12px;
+  padding: 36px;
+  box-shadow: 0 4px 14px rgba(15, 30, 60, .08);
+}
+.about-photo {
+  flex: 0 0 42%;
+  width: 42%; height: auto;
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(15, 30, 60, .18);
+  object-fit: cover;
+}
+.about-text { flex: 1; min-width: 0; }
+.about-text h2 {
+  margin: 4px 0 20px;
+  font-family: "Barlow", sans-serif;
+  font-weight: 700;
+  font-size: 28px;
+  color: #0b1424;
+}
+.about-text p {
+  margin: 0;
+  font-family: "Barlow", sans-serif;
+  font-size: 19px;
+  line-height: 2.15;
+  letter-spacing: .03em;
+  text-align: justify;
+  color: #14263a;
+}
+
+/* Phones and small screens: photo on top, text below */
+@media (max-width: 860px) {
+  .about-card { flex-direction: column; padding: 22px; gap: 22px; }
+  .about-photo { width: 100%; flex: none; }
+  .about-text p { font-size: 17px; line-height: 1.9; text-align: left; }
+  .about-title { margin-bottom: 36px; }
+}
