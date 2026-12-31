@@ -11,7 +11,7 @@
 // Until that endpoint exists, the placeholders in the HTML stay as they are.
 
 (function () {
-  const REFRESH_MS = 30000;
+  const REFRESH_MS = 10000;
 
   const today = new Date();
   document.getElementById("today-date").textContent = today.toLocaleDateString(
@@ -71,4 +71,8 @@
 
   load();
   setInterval(load, REFRESH_MS);
+  // Refresh as soon as the user comes back to this tab.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) load();
+  });
 })();
