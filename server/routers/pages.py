@@ -48,3 +48,9 @@ def student_page(request: Request):
 @router.get("/student-login")
 def student_login_page():
     return FileResponse(DASHBOARDS / "student" / "login.html")
+
+
+
+@router.get("/about")
+def about_page():
+    return FileResponse(DASHBOARDS / "about" / "index.html")
