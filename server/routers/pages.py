@@ -34,21 +34,32 @@ def opd_page(request: Request):
 @router.get("/pharmacy")
 def pharmacy_page(request: Request):
     return _staff_page(request, "pharmacy", ("pharmacy",))
+
+
+@router.get("/c/{token}")
+def confirm_page(token: str):
+    # The token is checked by the API when the page loads; the page itself is public.
+    return FileResponse(DASHBOARDS / "confirm" / "index.html", headers=NO_STORE)
+
+
 @router.get("/student")
 def student_page(request: Request):
     if not current_student(request):
-        return RedirectResponse("/student-login", status_code=303)
+        return RedirectResponse("/student/login", status_code=303, headers=NO_STORE)
+    return FileResponse(DASHBOARDS / "student" / "index.html", headers=NO_STORE)
 
-    return FileResponse(
-        DASHBOARDS / "student" / "index.html",
-        headers=NO_STORE,
-    )
+
+@router.get("/student/login")
+def student_login_page(request: Request):
+    if current_student(request):
+        return RedirectResponse("/student", status_code=303, headers=NO_STORE)
+    return FileResponse(DASHBOARDS / "student" / "login.html", headers=NO_STORE)
 
 
 @router.get("/student-login")
-def student_login_page():
-    return FileResponse(DASHBOARDS / "student" / "login.html")
-
+def old_student_login_link():
+    # Older links pointed here; send them to the current login page.
+    return RedirectResponse("/student/login", status_code=303)
 
 
 @router.get("/about")

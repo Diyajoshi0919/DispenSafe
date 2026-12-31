@@ -1,17 +1,18 @@
 <!doctype html>
 <html lang="en">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OPD Dashboard | DispenSafe</title>
-
+  <title>OPD dashboard | Campus Dispensary</title>
+  <link rel="icon" href="/static/shared/img/nitj-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/shared/style.css">
-
+  <link rel="stylesheet" href="/static/shared/dash.css">
   <style>
     .duty-card {
-      max-width: 760px;
-      margin-top: 28px;
+      margin-bottom: 28px;
     }
 
     .duty-status {
@@ -99,85 +100,90 @@
 }
   </style>
 </head>
-
 <body>
-
   <header class="appbar">
     <div class="wrap">
       <a class="appbar-brand" href="/">
-        <span>
-          <span class="appbar-title">Campus Dispensary</span><br>
-          <span class="appbar-sub">OPD Management</span>
-        </span>
+        <img src="/static/shared/img/nitj-logo.png" alt="" width="46" height="49">
+        <span><span class="appbar-title">Campus Dispensary</span><br><span class="appbar-sub">OPD dashboard</span></span>
       </a>
-
       <div class="appbar-right">
+        <span class="live" data-live><span class="live-dot"></span><span data-live-text>Connecting…</span></span>
         <span class="appbar-user" data-user-name></span>
-        <button class="btn btn-appbar" type="button" data-logout>
-          Log out
-        </button>
+        <button class="btn btn-appbar" type="button" data-logout>Log out</button>
       </div>
     </div>
   </header>
 
-  <main class="wrap" style="padding-top:40px;padding-bottom:60px">
+  <main class="wrap dash-main">
+      <section class="card duty-card">
 
-    <h1 class="h-section">OPD Dashboard</h1>
-    <p>Manage doctor availability and daily OPD operations.</p>
+        <h2 class="h-card">Doctor on Duty Management</h2>
 
-    <section class="card duty-card">
+        <div class="duty-status">
+          <p>Doctors on duty:</p>
+          <div id="doctor-list">
+            Loading doctors...
+          </div>
 
-      <h2 class="h-card">Doctor on Duty Management</h2>
-
-      <div class="duty-status">
-        <p>Doctors on duty:</p>
-        <div id="doctor-list">
-          Loading doctors...
+          <p>
+            OPD Status:
+            <span id="current-status">Loading...</span>
+          </p>
         </div>
 
-        <p>
-          OPD Status:
-          <span id="current-status">Loading...</span>
-        </p>
-      </div>
+        <form id="duty-form">
 
-      <form id="duty-form">
+          <div class="field">
+            <label for="doctor-name">Doctor's name</label>
+            <input class="input" type="text" id="doctor-name" maxlength="100" placeholder="e.g. Dr. Rahul Sharma"
+              required>
+          </div>
 
-        <div class="field">
-          <label for="doctor-name">Doctor's name</label>
-          <input class="input" type="text" id="doctor-name" maxlength="100" placeholder="e.g. Dr. Rahul Sharma"
-            required>
-        </div>
+          <div class="field">
+            <label for="opd-open">OPD availability</label>
+            <select class="input" id="opd-open">
+              <option value="true">Open</option>
+              <option value="false">Closed</option>
+            </select>
+          </div>
 
-        <div class="field">
-          <label for="opd-open">OPD availability</label>
-          <select class="input" id="opd-open">
-            <option value="true">Open</option>
-            <option value="false">Closed</option>
-          </select>
-        </div>
+          <div class="duty-actions">
+            <button class="btn btn-primary" type="submit" id="activate-btn">
+              Activate / Update Duty
+            </button>
 
-        <div class="duty-actions">
-          <button class="btn btn-primary" type="submit" id="activate-btn">
-            Activate / Update Duty
-          </button>
+            <button class="btn btn-danger" type="button" id="deactivate-btn">
+              Close OPD & Deactivate All Doctors
+            </button>
+          </div>
 
-          <button class="btn btn-danger" type="button" id="deactivate-btn">
-            Close OPD & Deactivate All Doctors
-          </button>
-        </div>
+          <p id="duty-message" class="duty-message" role="status" aria-live="polite"></p>
 
-        <p id="duty-message" class="duty-message" role="status" aria-live="polite"></p>
+        </form>
 
-      </form>
+      </section>
 
-    </section>
+    <div class="stats">
+      <div class="stat"><div class="stat-label">Waiting for review</div><div class="stat-value warn" id="n-pending">0</div></div>
+      <div class="stat"><div class="stat-label">Approved today</div><div class="stat-value ok" id="n-approved">0</div></div>
+      <div class="stat"><div class="stat-label">Rejected today</div><div class="stat-value bad" id="n-rejected">0</div></div>
+    </div>
 
+    <div class="dash-cols">
+      <section class="queue" aria-labelledby="queue-title">
+        <div class="queue-head"><h2 class="h-card" id="queue-title">Today's bills</h2><span>Waiting first</span></div>
+        <div id="queue"><p class="empty">Loading…</p></div>
+      </section>
+      <section class="detail card" id="detail" aria-live="polite">
+        <p class="empty">Bills appear here the moment the pharmacy prints them.</p>
+      </section>
+    </div>
   </main>
 
   <script src="/static/shared/session.js"></script>
-  <script src="/static/opd/duty.js?v=2"></script>
-
+  <script src="/static/shared/dash.js"></script>
+  <script src="/static/opd/duty.js?v=3"></script>
+  <script src="/static/opd/opd.js"></script>
 </body>
-
 </html>

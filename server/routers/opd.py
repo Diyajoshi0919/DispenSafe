@@ -6,6 +6,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from db import audit, get_db
@@ -250,3 +251,10 @@ def deactivate_duty(staff: dict = Depends(staff_only)):
         "doctors": [],
         "opd_open": False
     }
+
+@router.get("/uploads/{name}")
+def prescription_file(name: str, staff: dict = Depends(staff_only)):
+    path = UPLOADS / Path(name).name  # Path(...).name blocks ../ tricks
+    if not path.is_file():
+        raise HTTPException(404, "File not found")
+    return FileResponse(path, headers={"Cache-Control": "no-store"})

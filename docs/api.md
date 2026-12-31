@@ -54,6 +54,7 @@ Returned by most endpoints.
 |---|---|---|---|
 | GET | `/api/opd/bills?status=pending` | | Bills from the last 24 h. `status` can be a comma list. |
 | GET | `/api/opd/bills/{id}` | | `{ bill, prescription, not_on_prescription: [names], activity: [...] }` |
+| GET | `/api/opd/uploads/{file}` | | The prescription photo or PDF (OPD staff only) |
 | POST | `/api/opd/bills/{id}/approve` | | Bill. Creates the QR token. |
 | POST | `/api/opd/bills/{id}/reject` | `{ reason }` | Bill. **400** if `reason` is empty. |
 | POST | `/api/opd/prescriptions` | multipart form: `roll_no`, `notes`, `items` (JSON list of `{medicine_name, dose}`), `photo` (optional) | `{ id }` |
@@ -63,6 +64,7 @@ Returned by most endpoints.
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/pharmacy/bills` | | All bills from the last 24 h |
+| GET | `/api/pharmacy/bills/{id}` | | `{ bill, activity: [...] }` |
 | GET | `/api/pharmacy/bills/{id}/qr.svg` | | SVG image. Makes a new token if the old one expired. **409** unless approved. |
 | POST | `/api/pharmacy/bills/{id}/new-qr` | | `{ ok }`. Old QR stops working. |
 | POST | `/api/pharmacy/bills/{id}/handover` | | Bill. Only from `confirmed`. |
@@ -73,6 +75,22 @@ Returned by most endpoints.
 |---|---|---|---|
 | GET | `/api/confirm/{token}` | | `{ bill_no, roll_no (masked), items, total }`. **404** if expired or used. |
 | POST | `/api/confirm/{token}` | `{ roll_no }` | `{ ok }`. **403** if the roll number does not match. Token is single-use. |
+
+## Student portal (student login)
+
+Students log in with their roll number and a 6-digit one-time code. The code goes to the
+student's institute email when SMTP is set in `server/.env` (`SMTP_HOST`, `SMTP_PORT`,
+`SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`). Without `SMTP_HOST` the server runs in
+development mode and prints the code in its window. Students get a separate `ds_student`
+cookie (7 days), which never works for staff APIs, and the other way round.
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| POST | `/api/student/otp` | `{ roll_no }` | `{ message, dev_mode, sent_to? }`. Same message for unknown roll numbers. **429** within 60 s of the last code or after 5 codes in an hour. |
+| POST | `/api/student/verify` | `{ roll_no, code }` | `{ ok }` and the cookie. **401** wrong code (shows tries left), **429** after 5 wrong codes, **400** expired. Codes last 10 minutes and work once. |
+| POST | `/api/student/logout` | | `{ ok }` |
+| GET | `/api/student/me` | | `{ roll_no, name, programme, hostel, email }` |
+| GET | `/api/student/visits` | | The student's own bills, newest first (max 30) |
 
 ## Home page (public)
 
@@ -100,3 +118,6 @@ Pages should send `"ping"` every ~25 s and reconnect after 2 s if the connection
 | `/login?next=/opd` | Staff login |
 | `/opd` | opd or admin; others are sent to `/login` |
 | `/pharmacy` | pharmacy or admin; others are sent to `/login` |
+| `/student/login` | Student login (roll number + one-time code) |
+| `/student` | Student dashboard; sends you to `/student/login` if not logged in |
+| `/c/{token}` | Student confirm page opened by the QR code (public; the token is checked by the API) |

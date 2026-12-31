@@ -1,8 +1,9 @@
 """
-Staff login sessions.
+Login sessions for staff and students.
 
 After a successful login the browser gets an HttpOnly cookie holding a random session id.
-Every request to a staff API or page looks that id up in the sessions table.
+Staff and students use different cookies, so the two can never be mixed up.
+Every request to a protected API or page looks that id up in the sessions table.
 """
 import secrets
 import time
@@ -11,17 +12,19 @@ from fastapi import HTTPException, Request
 
 from db import get_db
 
-COOKIE_NAME = "ds_session"
+COOKIE_NAME = "ds_session"          # staff
+STUDENT_COOKIE = "ds_student"       # students
 SESSION_HOURS = 12
+STUDENT_SESSION_HOURS = 24 * 7      # students stay signed in on their own phone for a week
 
 
-def create_session(conn, staff_id: int) -> str:
+def create_session(conn, staff_id: int, user_type: str = "staff", hours: int = SESSION_HOURS) -> str:
     now = time.time()
     conn.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))  # tidy up old ones
     session_id = secrets.token_urlsafe(32)
     conn.execute(
-        "INSERT INTO sessions (session_id, user_type, user_id, expires_at) VALUES (?, 'staff', ?, ?)",
-        (session_id, str(staff_id), now + SESSION_HOURS * 3600),
+        "INSERT INTO sessions (session_id, user_type, user_id, expires_at) VALUES (?, ?, ?, ?)",
+        (session_id, user_type, str(staff_id), now + hours * 3600),
     )
     return session_id
 
@@ -75,23 +78,28 @@ def create_student_session(conn, roll_no: str) -> str:
     return session_id
 
 
+
+# ---------- students ----------
+
 def student_from_session(session_id: str | None) -> dict | None:
     if not session_id:
         return None
-
     with get_db() as conn:
         row = conn.execute(
-            "SELECT s.roll_no, s.name, s.programme "
-            "FROM sessions x "
-            "JOIN students s ON s.roll_no = x.user_id "
-            "WHERE x.session_id = ? "
-            "AND x.user_type = 'student' "
-            "AND x.expires_at > ?",
+            "SELECT st.roll_no, st.name, st.programme, st.hostel, st.email FROM sessions x "
+            "JOIN students st ON st.roll_no = x.user_id "
+            "WHERE x.session_id = ? AND x.user_type = 'student' AND x.expires_at > ?",
             (session_id, time.time()),
         ).fetchone()
-
     return dict(row) if row else None
 
 
 def current_student(request: Request) -> dict | None:
-    return student_from_session(request.cookies.get(COOKIE_NAME))
+    return student_from_session(request.cookies.get(STUDENT_COOKIE))
+
+
+def require_student(request: Request) -> dict:
+    student = current_student(request)
+    if not student:
+        raise HTTPException(401, "Please log in")
+    return student

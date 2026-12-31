@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirm your bill | Campus Dispensary</title>
+  <link rel="icon" href="/static/shared/img/nitj-logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/shared/style.css">
+  <link rel="stylesheet" href="/static/shared/dash.css">
+  <style>
+    .c-main { max-width: 480px; margin: 0 auto; padding: 22px 16px 40px; }
+    .c-main h1 { margin: 0 0 6px; font-family: var(--font-head); font-weight: 700; font-size: 28px; text-transform: uppercase; letter-spacing: .02em; }
+    .c-main .lead { margin: 0 0 18px; color: var(--ink-2); }
+    .c-main .btn { width: 100%; margin-top: 12px; }
+    .done-msg { font-family: var(--font-head); font-weight: 700; font-size: 30px; color: var(--ok); text-transform: uppercase; margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="wrap" style="max-width:480px">
+      <span class="appbar-brand">
+        <img src="/static/shared/img/nitj-logo.png" alt="" width="46" height="49">
+        <span><span class="appbar-title">Campus Dispensary</span><br><span class="appbar-sub">Confirm your bill</span></span>
+      </span>
+    </div>
+  </header>
+  <main class="c-main" id="app"><p class="empty">Loading your bill…</p></main>
+  <script src="/static/shared/dash.js"></script>
+  <script src="/static/confirm/confirm.js"></script>
+</body>
+</html>

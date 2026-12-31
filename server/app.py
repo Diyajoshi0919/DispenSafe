@@ -18,7 +18,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from db import init_db
-from routers import auth, bills, home, opd, pages, pharmacy, student, student_auth
+from routers import auth, bills, home, opd, pages, pharmacy, student, student_portal
 import ws
 
 DASHBOARDS = Path(__file__).resolve().parent.parent / "dashboards"
@@ -28,8 +28,6 @@ init_db()
 app = FastAPI(title="DispenSafe", description="Digital bill verification for the NIT Jalandhar campus dispensary")
 app.mount("/static", StaticFiles(directory=DASHBOARDS), name="static")
 
-for module in (
-    auth, bills, opd, pharmacy, student, student_auth, home, ws, pages
-):
+for module in (auth, bills, opd, pharmacy, student, student_portal, home, ws, pages):
     app.include_router(module.router)
 
